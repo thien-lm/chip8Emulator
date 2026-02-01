@@ -3,6 +3,7 @@ import time
 import sys
 import random
 import os
+# import winsound
 
 class Stack:
     def __init__(Self):
@@ -36,7 +37,11 @@ class SoundTimer(DelayTimer):
 
     def beep(self):
         if self.timer > 1:
-            os.system('play --no-show-progress --nul --channels 1 synth %s triangle %f' % (self.timer / 60, 440))
+            # duration_ms = int((self.timer / 60) * 1000)
+            # winsound.Beep(440, duration_ms)
+            pygame.mixer.init()
+            pygame.mixer.music.load("sounds/yamete.mp3")
+            pygame.mixer.music.play()
             self.timer = 0
 
 class Register:
@@ -47,7 +52,7 @@ class Register:
     def checkCarry(self):
         hexValue = hex(self.value)[2:]
         if len(hexValue) > self.bits / 4:
-            self.value = int(hexValue[-int(self.bits / 4):, 16])
+            self.value = int(hexValue[-int(self.bits / 4):], 16)
             return 1
 
         return 0
@@ -69,7 +74,7 @@ class Register:
 class Emulator:
     def __init__(self):
         self.Memory = []
-        for _ in range(0, 4096):
+        for i in range(0, 4096):
             self.Memory.append(0x0)
         
         fonts = [
@@ -91,7 +96,7 @@ class Emulator:
         0xF0, 0x80, 0xF0, 0x80, 0x80  # F
         ]
 
-        for i in range(len((fonts))):
+        for i in range(len(fonts)):
             self.Memory[i] = fonts[i]
 
         self.Registers = []
@@ -105,7 +110,7 @@ class Emulator:
 
         self.delayTimer = DelayTimer()
         self.soundTimer = SoundTimer()
-        pygame.int()
+        pygame.init()
         pygame.time.set_timer(pygame.USEREVENT + 1, int(1000 / 60))
 
         self.keys = []
@@ -116,18 +121,18 @@ class Emulator:
             50 : 2,
             51 : 3,
             52 : 0xc,
-            113 : 4,
-            119 : 5,
-            101 : 6,
+            52 : 4,
+            53 : 5,
+            54 : 6,
             114 : 0xd,
-            97 : 7,
-            115 : 8,
-            100 : 9,
+            55 : 7,
+            56 : 8,
+            57 : 9,
             102 : 0xe,
             122 : 0xa,
-            120 : 0,
+            48 : 0,
             99 : 0xb,
-            118 : 0xf            
+            118 : 0xf
         }
 
         self.grid = []
@@ -136,7 +141,7 @@ class Emulator:
             for j in range(64):
                 line.append(0)
             self.grid.append(line)
-        self.emtyGrid = self.grid[:]
+        self.emptyGrid = self.grid[:]
         self.zeroColor = [0, 0, 50]
         self.oneColor = [255, 255, 255]
 
@@ -154,6 +159,8 @@ class Emulator:
                 print("ROM attempts to run RCA 1802 program at <0x" + opcode[1:] + '>')
             else:
                 if opcode == '00e0':
+                    self.clear()
+                elif opcode == '00ee':
                     self.ProgramCounter = self.stack.pop()
 
         elif opcode[0] == '1':
@@ -167,7 +174,7 @@ class Emulator:
             vNum = int(opcode[1], 16)
             targetNum = int(opcode[2:], 16)
 
-            if self.Registers[vNum].value != targetNum:
+            if self.Registers[vNum].value == targetNum:
                 self.ProgramCounter += 2
 
         elif opcode[0] == '4':
@@ -495,12 +502,12 @@ class Emulator:
 
             spriteBits.append(line)
 
-        for i in range(line(spriteBits)):
+        for i in range(len(spriteBits)):
             for j in range(8):
                 try:
                     if self.grid[Vy + i][Vx + j] == 1 and int(spriteBits[i][j]) == 1:
                         collision = True
-                    self.grid[Vy + i][Vx + j] == self.grid[Vy + i][Vx + j] ^ int(spriteBits[i][j])
+                    self.grid[Vy + i][Vx + j] = self.grid[Vy + i][Vx + j] ^ int(spriteBits[i][j])
                 except:
                     continue
 
@@ -516,7 +523,7 @@ class Emulator:
 
         offset = int('0x200', 16)
         for i in rom:
-            self.Memory = i
+            self.Memory[offset] = i
             offset += 1
 
     def convertProg(self, fileName):
@@ -543,7 +550,7 @@ class Emulator:
             if event.type == pygame.QUIT:
                 sys.exit()
 
-            elif event.type == pygame.USEREVENT + 1:
+            elif event.type == pygame.USEREVENT+1:
                 self.delayTimer.countDown()
 
             elif event.type == pygame.KEYDOWN:
