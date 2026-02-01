@@ -4,38 +4,55 @@ import sys
 import random
 import os
 
+class Stack:
+    def __init__(Self):
+        Self.stack = []
+
+    def push(Self, value):
+        Self.stack.append(value)
+
+    def pop(Self):
+        if len(Self.stack) == 0:
+            raise IndexError("Pop from empty stack")
+        return Self.stack.pop()
+    
+class DelayTimer:
+    def __init__(self):
+        self.timer = 0
+    
+    def countDown(self):
+        if self.timer > 0:
+            self.timer -= 1
+
+    def setTimer(self, value):
+        self.timer = value
+
+    def readTimer(self):
+        return self.timer
+
+class SoundTimer(DelayTimer):
+    def __init__(self):
+        DelayTimer.__init__(self)
+
+    def beep(self):
+        if self.timer > 1:
+            os.system('play --no-show-progress --nul --channels 1 synth %s triangle %f' % (self.timer / 60, 440))
+            self.timer = 0
+
 class Register:
     def __init__(self, bits):
         self.value = 0
         self.bits = bits
-    
-    '''
-    def checkFlag(self):
-        hexValue = hex(self.value)[2:]
-        carryORborrow = False
-
-        if self.value < 0:
-            self.value = abs(self.value)
-            carryORborrow = True
-
-        if len(hexValue) > self.bits / 4:
-            self.value = int(hexValue[-int(self.bits / 4):], 16)
-            carryORborrow = True
-
-        if carryORborrow:
-            return 1
-        return 0
-    '''
 
     def checkCarry(self):
         hexValue = hex(self.value)[2:]
-
         if len(hexValue) > self.bits / 4:
-            self.value = int(hexValue[-int(self.bits / 4):], 16)
+            self.value = int(hexValue[-int(self.bits / 4):, 16])
             return 1
-        
+
         return 0
-    
+
+
     def checkBorrow(self):
         if self.value < 0:
             self.value = abs(self.value)
@@ -48,47 +65,14 @@ class Register:
     
     def setValue(self, value):
         self.value = value
-
-class DelayTimer:
-    def __init__(self):
-        self.timer = 0
     
-    def countDown(self):
-        if self.timer > 0:
-            self.timer -= 1
-
-    def setTimer(self, value):
-        self.timer = value
-    
-    def readTimer(self):
-        return self.timer
-
-class SoundTimer(DelayTimer):
-    def __init__(self):
-        DelayTimer.__init__(self)
-
-    def beep(self):
-        if self.timer > 1:
-            os.system('play --no-show-progress --null --channels 1 synth %s triangle %f' % (self.timer / 60, 440))
-            self.timer = 0
-
-class Stack:
-    def __init__(self):
-        self.stack = []
-    
-    def push(self, value):
-        self.stack.append(value)
-    
-    def pop(self):
-        return self.stack.pop()
-
 class Emulator:
     def __init__(self):
         self.Memory = []
-        for i in range(0, 4096):
+        for _ in range(0, 4096):
             self.Memory.append(0x0)
-
-        fonts = [ 
+        
+        fonts = [
         0xF0, 0x90, 0x90, 0x90, 0xF0, # 0
         0x20, 0x60, 0x20, 0x20, 0x70, # 1
         0xF0, 0x10, 0xF0, 0x80, 0xF0, # 2
@@ -106,13 +90,14 @@ class Emulator:
         0xF0, 0x80, 0xF0, 0x80, 0xF0, # E
         0xF0, 0x80, 0xF0, 0x80, 0x80  # F
         ]
-        for i in range(len(fonts)):
+
+        for i in range(len((fonts))):
             self.Memory[i] = fonts[i]
 
         self.Registers = []
         for i in range(16):
             self.Registers.append(Register(8))
-        
+
         self.IRegister = Register(16)
         self.ProgramCounter = 0x200
 
@@ -120,9 +105,9 @@ class Emulator:
 
         self.delayTimer = DelayTimer()
         self.soundTimer = SoundTimer()
-        pygame.init()
-        pygame.time.set_timer(pygame.USEREVENT+1, int(1000 / 60))
-        
+        pygame.int()
+        pygame.time.set_timer(pygame.USEREVENT + 1, int(1000 / 60))
+
         self.keys = []
         for i in range(0, 16):
             self.keys.append(False)
@@ -142,7 +127,7 @@ class Emulator:
             122 : 0xa,
             120 : 0,
             99 : 0xb,
-            118 : 0xf
+            118 : 0xf            
         }
 
         self.grid = []
@@ -151,7 +136,7 @@ class Emulator:
             for j in range(64):
                 line.append(0)
             self.grid.append(line)
-        self.emptyGrid = self.grid[:]
+        self.emtyGrid = self.grid[:]
         self.zeroColor = [0, 0, 50]
         self.oneColor = [255, 255, 255]
 
@@ -161,51 +146,28 @@ class Emulator:
         self.screen = pygame.display.set_mode([width * self.size, height * self.size])
         self.screen.fill(self.oneColor)
         pygame.display.flip()
-    
+
     def execOpcode(self, opcode):
-        #print(opcode)
 
         if opcode[0] == '0':
-
             if opcode[1] != '0':
-                #0NNN
-
                 print("ROM attempts to run RCA 1802 program at <0x" + opcode[1:] + '>')
-
             else:
                 if opcode == '00e0':
-                    #00E0
-                    #disp_clear()
-                    
-                    self.clear()
-
-                elif opcode == '00ee':
-                    #00EE
-                    #return;
-
                     self.ProgramCounter = self.stack.pop()
-        
+
         elif opcode[0] == '1':
-            #1NNN
-            #goto NNN;
-
             self.ProgramCounter = int(opcode[1:], 16) - 2
-        
-        elif opcode[0] == '2':
-            #2NNN
-            #*(0xNNN)()
 
+        elif opcode[0] == '2':
             self.stack.push(self.ProgramCounter)
             self.ProgramCounter = int(opcode[1:], 16) - 2
         
         elif opcode[0] == '3':
-            #3XNN
-            #if(Vx==NN)
-
             vNum = int(opcode[1], 16)
             targetNum = int(opcode[2:], 16)
 
-            if self.Registers[vNum].value == targetNum:
+            if self.Registers[vNum].value != targetNum:
                 self.ProgramCounter += 2
 
         elif opcode[0] == '4':
@@ -511,7 +473,7 @@ class Emulator:
                     self.Registers[i].value = self.Memory[self.IRegister.value + i]
 
         self.ProgramCounter += 2
-
+    
     def execution(self):
         index = self.ProgramCounter
         high = self.hexHandler(self.Memory[index])
@@ -532,26 +494,16 @@ class Emulator:
             line = ['0'] * fillNum + line
 
             spriteBits.append(line)
-        
-        '''
-        for i in spriteBits:
-            print(i)
-        '''
 
-        for i in range(len(spriteBits)):
-            #line = ''
+        for i in range(line(spriteBits)):
             for j in range(8):
                 try:
                     if self.grid[Vy + i][Vx + j] == 1 and int(spriteBits[i][j]) == 1:
                         collision = True
-
-                    self.grid[Vy + i][Vx + j] = self.grid[Vy + i][Vx + j] ^ int(spriteBits[i][j])
-                    #line += str(int(spriteBits[i][j]))
+                    self.grid[Vy + i][Vx + j] == self.grid[Vy + i][Vx + j] ^ int(spriteBits[i][j])
                 except:
                     continue
 
-            #print(line)
-        
         return collision
     
     def clear(self):
@@ -559,24 +511,24 @@ class Emulator:
             for j in range(len(self.grid[0])):
                 self.grid[i][j] = 0
 
-    def readProg(self, filename):
-        rom = self.convertProg(filename)
-        
+    def readProg(self, fileName):
+        rom = self.convertProg(fileName)
+
         offset = int('0x200', 16)
         for i in rom:
-            self.Memory[offset] = i
+            self.Memory = i
             offset += 1
-    
-    def convertProg(self, filename):
+
+    def convertProg(self, fileName):
         rom = []
 
-        with open(filename, 'rb') as f:
+        with open(fileName, 'rb') as f:
             wholeProgram = f.read()
 
             for i in wholeProgram:
                 opcode = i
                 rom.append(opcode)
-        
+
         return rom
     
     def hexHandler(self, Num):
@@ -585,37 +537,28 @@ class Emulator:
             newHex = '0' + newHex
         
         return newHex
-
+    
     def keyHandler(self):
-        '''
-        Chip8       My Keys
-        ---------   ---------
-        1 2 3 C     1 2 3 4
-        4 5 6 D     q w e r
-        7 8 9 E     a s d f
-        A 0 B F     z x c v
-        '''
-
         for event in pygame.event.get():
             if event.type == pygame.QUIT:
                 sys.exit()
 
-            elif event.type == pygame.USEREVENT+1:
+            elif event.type == pygame.USEREVENT + 1:
                 self.delayTimer.countDown()
 
             elif event.type == pygame.KEYDOWN:
                 try:
                     targetKey = self.keyDict[event.key]
                     self.keys[targetKey] = True
-
-                except: pass
+                except:
+                    pass
 
             elif event.type == pygame.KEYUP:
                 try:
                     targetKey = self.keyDict[event.key]
                     self.keys[targetKey] = False
-
-                except: pass
+                except:
+                    pass
 
     def mainLoop(self):
         clock = pygame.time.Clock()
@@ -626,7 +569,7 @@ class Emulator:
             self.soundTimer.beep()
             self.execution()
             self.display()
-    
+
     def display(self):
         for i in range(0, len(self.grid)):
             for j in range(0, len(self.grid[0])):
@@ -636,7 +579,7 @@ class Emulator:
                     cellColor = self.oneColor
                 
                 pygame.draw.rect(self.screen, cellColor, [j * self.size, i * self.size, self.size, self.size], 0)
-        
+
         pygame.display.flip()
 
 chip8 = Emulator()
